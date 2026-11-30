@@ -82,6 +82,11 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .nut{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:99px;padding:9px 18px;min-height:40px;min-width:88px;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer}
 .kc .hd{gap:8px}
 .ng{margin-top:10px}.ng .top{font-size:13px;margin-top:6px}.ng .bar{height:6px}
+.kq{background:#fff;border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
+.kq.c1{border-left-color:var(--gold)}.kq.c2{border-left-color:var(--ok)}
+.kq .top b{font-size:15px;color:var(--navy)}.kq .so{font-size:22px;font-weight:700;color:var(--navy)}.kq .so small{font-size:13px;font-weight:400;color:var(--muted)}
+.kq .ngl{font-size:13.5px;line-height:1.55;color:#3d3423;margin-top:6px}.kq .ngl b{color:var(--navy)}
+.kq .xem{font-size:12.5px;color:var(--gold);font-weight:600;margin-top:6px}
 .tag.cu{background:#EEE9DF;color:#6B5B3E}
 .nut.goi{background:var(--navy);color:#fff}.nut.zl{background:#0068FF;color:#fff}
 #fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--gold),#8C6A35);color:#fff;font-size:30px;box-shadow:0 6px 16px rgba(20,38,63,.35);z-index:9;cursor:pointer}
@@ -488,7 +493,7 @@ function renderHome(){
   var ten = ['Khách mới', 'Khách đi xem', 'Khách chốt'];
   h += '<div class="tde"><h3>Kết quả so với kế hoạch</h3><span>' + esc(k.ten) + '</span></div><div class="kpi3">' + so.map(function(n, i){
     var mt = keHoachKy(k, i), p = mt ? n / mt : 0, lp = !mt ? '' : p >= 1 ? 'ok' : p >= 0.7 ? 'warn' : 'bad';
-    return '<div class="kpi" data-mo="td"><div class="lb">' + ten[i] + '</div><div class="so">' + n.toLocaleString('vi-VN') + '</div>' +
+    return '<div class="kpi" data-kpi="' + i + '"><div class="lb">' + ten[i] + '</div><div class="so">' + n.toLocaleString('vi-VN') + '</div>' +
       (k.tu ? (mt ? '<div class="kh">KH ' + (Math.round(mt * 10) / 10).toLocaleString('vi-VN') + ' · <span class="pt ' + lp + '">' + Math.round(p * 100) + '%</span></div>' +
         '<div class="thanh"><i style="width:' + Math.min(100, Math.round(p * 100)) + '%"></i></div>' : '<div class="kh">Chưa đặt kế hoạch</div>')
         : '<div class="kh">Toàn bộ</div>') + '</div>';
@@ -512,6 +517,9 @@ function renderHome(){
   h += '<div class="ds" style="margin-top:14px"><div class="tde"><h3>Gọi / chăm hôm nay</h3>' + (ds.length > 8 ? '<a data-mo="today">Xem cả ' + ds.length + ' →</a>' : '') + '</div>' +
     (ds.length ? ds.slice(0, 8).map(function(o){ return dongKC(o, 1); }).join('') : '<div class="empty">Hôm nay chưa có khách cần liên hệ. 🎉</div>') + '</div>';
   $('#tab-home').innerHTML = h;
+  [].forEach.call(document.querySelectorAll('#tab-home [data-kpi]'), function(e){
+    e.onclick = function(){ locKPI(Number(e.dataset.kpi), k); };
+  });
   [].forEach.call(document.querySelectorAll('#tab-home [data-loc]'), function(e){
     e.onclick = function(){ var a = e.dataset.loc.split('|'); locNhanh(a[0], a[1], k); };
   });
@@ -554,7 +562,7 @@ function veNutLoc(){
   var n = soLoc();
   $('#btnLoc').textContent = '⚙︎ Bộ lọc' + (n ? ' (' + n + ')' : '');
   $('#btnXoaLoc').hidden = !n && !FIND_KY;
-  $('#kyChip').innerHTML = FIND_KY ? '<span class="kyx" id="kyBo">Cập nhật trong: ' + esc(FIND_KY.ten) + ' ✕</span>' : '';
+  $('#kyChip').innerHTML = FIND_KY ? '<span class="kyx" id="kyBo">' + (FIND_KY.nhan ? esc(FIND_KY.nhan) + ' · ' : 'Cập nhật trong: ') + esc(FIND_KY.ten) + ' ✕</span>' : '';
   if (FIND_KY) $('#kyBo').onclick = function(){ FIND_KY = null; search(0); };
 }
 $('#btnLoc').onclick = function(){ var p = $('#panelLoc'); if (p.hidden) veBoLoc(); p.hidden = !p.hidden; };
@@ -564,6 +572,13 @@ function locNhanh(g, v, k){
   SEL[g] = [v]; if (g !== 'nhom') SEL.nhom = NHOM_KH.slice(0, 2);
   FIND_KY = k && k.tu ? k : null; $('#q').value = '';
   show('find'); $('#panelLoc').hidden = true; search(0);
+}
+// Bấm ô Khách mới / Khách đi xem / Khách chốt → danh sách khách tương ứng trong khoảng thời gian
+var KPI_TEN = ['Khách mới', 'Khách đi xem', 'Khách chốt'], KPI_TRUONG = ['kichIso', 'gapIso', 'chotIso'];
+function locKPI(i, k){
+  NHOM_LOC.forEach(function(x){ SEL[x[0]] = []; });
+  FIND_KY = { tu: k.tu || '', den: k.den || '', ten: k.ten || 'Tất cả', truong: KPI_TRUONG[i], nhan: KPI_TEN[i] };
+  $('#q').value = ''; show('find'); $('#panelLoc').hidden = true; search(0);
 }
 function khopNhom(o, g){
   var a = SEL[g]; if (!a.length) return true;
@@ -576,7 +591,7 @@ function search(tu, giuViTri){
     var q = boDau($('#q').value.trim().toLowerCase()), qs = q.replace(/\D/g, '');
     KQ = DS.filter(function(o){
       for (var i = 0; i < NHOM_LOC.length; i++) if (!khopNhom(o, NHOM_LOC[i][0])) return false;
-      if (FIND_KY && !(o.kichIso && trongKy(o.kichIso, FIND_KY))) return false;
+      if (FIND_KY && !(o.kichIso && o[FIND_KY.truong || 'kichIso'] && trongKy(o[FIND_KY.truong || 'kichIso'], FIND_KY))) return false;
       if (!q) return true;
       return o._s.indexOf(q) > -1 || (qs.length >= 3 && o._so.indexOf(qs) > -1) || (q.length >= 3 && o._g.indexOf(q) > -1);
     });
@@ -785,23 +800,20 @@ function soVoiKH(d){
   }), d.tgNam);
   return h;
 }
-// Phân tích nguồn của khách mới / khách gặp / căn chốt trong kỳ (khách cũ được cập nhật → nguồn "Khách cũ")
-function veNguon(tu, den){
-  var k = { tu: tu, den: den };
-  var ct = [['Khách mới', function(o){ return trongKy(o.kichIso, k); }],
-    ['Khách gặp', function(o){ return o.gapIso && trongKy(o.gapIso, k); }],
-    ['Căn chốt', function(o){ return o.chotIso && trongKy(o.chotIso, k); }]];
-  return '<h3>Nguồn khách trong kỳ</h3><div class="card">' + ct.map(function(c, i){
-    var m = {}, n = 0;
-    DS.forEach(function(o){ if (!o.kichIso || !c[1](o)) return; var x = laDataCu(o) ? 'Khách cũ' : (o.nguon || 'Chưa rõ nguồn'); m[x] = (m[x] || 0) + 1; n++; });
+// 3 ô kết quả: Khách mới / Khách đi xem / Khách chốt, dòng dưới là nguồn (khách cũ được cập nhật → nguồn "Khách cũ")
+function veKetQua(tu, den){
+  var k = { tu: tu, den: den, ten: nd(tu) + ' – ' + nd(den) };
+  KQ_KY = k;
+  return KPI_TEN.map(function(ten, i){
+    var m = {}, n = 0, f = KPI_TRUONG[i];
+    DS.forEach(function(o){ if (!o.kichIso || !o[f] || !trongKy(o[f], k)) return; var x = laDataCu(o) ? 'Khách cũ' : (o.nguon || 'Chưa rõ nguồn'); m[x] = (m[x] || 0) + 1; n++; });
     var a = Object.keys(m).sort(function(x, y){ return m[y] - m[x]; });
-    return '<div class="ng"' + (i ? ' style="border-top:1px dashed var(--line);padding-top:10px"' : '') + '><div class="top"><b>' + c[0] + '</b><b>' + n + '</b></div>' +
-      (a.length ? a.map(function(x){
-        return '<div class="top"><span>' + esc(x) + '</span><span>' + m[x] + ' · ' + Math.round(m[x] / n * 100) + '%</span></div>' +
-          '<div class="bar"><i style="width:' + Math.round(m[x] / n * 100) + '%;background:' + (x === 'Khách cũ' ? '#B9AE98' : 'var(--gold)') + '"></i></div>';
-      }).join('') : '<div class="meta">Chưa có khách.</div>') + '</div>';
-  }).join('') + '<div class="meta" style="margin-top:10px">"Khách cũ" = data Zalo / Sheet cũ mà bạn đã cập nhật lại trong kỳ.</div></div>';
+    return '<div class="kq c' + i + '" data-kq="' + i + '"><div class="top"><b>' + ten + '</b><span class="so">' + n + ' <small>khách</small></span></div>' +
+      '<div class="ngl">' + (a.length ? 'Trong đó: ' + a.map(function(x){ return '<b>' + m[x] + '</b> ' + esc(x) + ' (' + Math.round(m[x] / n * 100) + '%)'; }).join(' · ') : 'Chưa có khách trong kỳ.') + '</div>' +
+      (n ? '<div class="xem">Xem danh sách →</div>' : '') + '</div>';
+  }).join('') + '<div class="meta" style="margin:-2px 2px 0">"Khách cũ" = data Zalo / Sheet cũ được bạn cập nhật lại trong kỳ.</div>';
 }
+var KQ_KY = null;
 function loadTD(tu, den){
   $('#tab-td').innerHTML = '<div class="empty">Đang tải…</div>';
   call('apiBaoCao', tu || '', den || '').then(renderTD).catch(err);
@@ -813,17 +825,16 @@ function renderTD(d){
   var h = '<div class="card"><div class="row2"><div><label>Từ ngày</label><input type="date" id="tdTu" value="' + d.tu + '"></div>' +
     '<div><label>Đến ngày</label><input type="date" id="tdDen" value="' + d.den + '"></div></div>' +
     '<div class="btns"><button class="btn ghost" id="tdXem">Xem kỳ này</button><button class="btn ghost" id="td30">30 ngày gần nhất</button></div></div>';
-  h += '<h3>Kết quả trong kỳ</h3><div class="card"><div class="kpis">' + so.map(function(n, k){
-      return '<div><div class="n">' + n + '</div><div class="meta">' + TEN_CT[k] + '</div></div>'; }).join('') + '</div>' +
-    so.map(function(n, k){ return '<div class="meta" style="margin-top:10px">' + TEN_CT[k] + ' · ' + n + '</div>' +
-      '<div class="bar"><i style="width:' + Math.round(n / mx * 100) + '%;background:var(--navy)"></i></div>'; }).join('') + '</div>';
-  h += veNguon(d.tu, d.den);
+  h += '<h3>Kết quả trong kỳ</h3>' + veKetQua(d.tu, d.den);
   h += '<h3>Tỷ lệ chuyển đổi</h3><div class="card">' + cv.map(function(x){
       return '<div class="top" style="margin-top:8px"><span>' + x[0] + '</span><b>' + (x[1] * 100).toFixed(1) + '%</b></div>' +
         '<div class="bar"><i style="width:' + Math.min(100, x[1] * 100) + '%;background:var(--gold)"></i></div>'; }).join('') +
     '<div class="meta" style="margin-top:10px">Khách gặp = đã xem nhà mẫu trở đi hoặc có buổi gặp trực tiếp. Căn chốt = Đặt cọc / Đã ký HĐ.</div></div>';
   h += soVoiKH(d);
   $('#tab-td').innerHTML = h;
+  [].forEach.call(document.querySelectorAll('#tab-td [data-kq]'), function(e){
+    e.onclick = function(){ locKPI(Number(e.dataset.kq), KQ_KY); };
+  });
   $('#tdXem').onclick = function(){ loadTD($('#tdTu').value, $('#tdDen').value); };
   $('#td30').onclick = function(){ loadTD('', ''); };
 }
