@@ -56,12 +56,11 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .kpi .pt.ok{color:var(--ok)}.kpi .pt.warn{color:var(--warm)}.kpi .pt.bad{color:var(--hot)}
 .kpi .thanh{height:5px;background:#EFE9DD;border-radius:4px;margin-top:6px;overflow:hidden}
 .kpi .thanh i{display:block;height:100%;background:var(--gold);border-radius:4px}
-.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tile{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 4px 8px;text-align:center;cursor:pointer;font-size:12px;color:var(--navy);line-height:1.25}
 .tile .icn{width:38px;height:38px;margin:0 auto 6px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--navy);color:var(--gold2);font-size:19px}
-.tile.c1 .icn{background:linear-gradient(135deg,var(--gold),#8C6A35);color:#fff}
 .tile .bd{position:absolute;top:4px;right:6px;background:var(--hot);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:1px 6px}
-.muc4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.muc4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .muc{background:#fff;border:1px solid var(--line);border-left:4px solid;border-radius:12px;padding:9px 10px;cursor:pointer}
 .muc .lb{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
 .muc .so{font-size:24px;font-weight:700;margin-top:2px}
@@ -80,7 +79,10 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .kc b{font-size:15px}
 .kc .ly{font-size:13px;color:var(--muted);margin-top:2px}
 .kc .hd{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
-.nut{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:99px;padding:4px 11px;font-size:12.5px;font-weight:600;text-decoration:none;cursor:pointer}
+.nut{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:99px;padding:9px 18px;min-height:40px;min-width:88px;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer}
+.kc .hd{gap:8px}
+.ng{margin-top:10px}.ng .top{font-size:13px;margin-top:6px}.ng .bar{height:6px}
+.tag.cu{background:#EEE9DF;color:#6B5B3E}
 .nut.goi{background:var(--navy);color:#fff}.nut.zl{background:#0068FF;color:#fff}
 #fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--gold),#8C6A35);color:#fff;font-size:30px;box-shadow:0 6px 16px rgba(20,38,63,.35);z-index:9;cursor:pointer}
 /* Chung */
@@ -262,7 +264,7 @@ function opts(list, val, blank){
 }
 
 var TAB = 'home', TRUOC = 'home';
-var TIEU_DE = { today: 'Khách cần chăm hôm nay', add: 'Thêm khách mới', find: 'Tìm khách', detail: 'Hồ sơ khách', td: 'Tiến độ – kết quả', kh: 'Kế hoạch – mục tiêu' };
+var TIEU_DE = { today: 'Hôm nay – khách cần chăm', add: 'Thêm khách mới', find: 'Data khách hàng', detail: 'Hồ sơ khách', td: 'Kết quả', kh: 'Kế hoạch – mục tiêu' };
 function show(tab){
   if (tab !== 'detail' && tab !== TAB) TRUOC = tab;
   if (tab === 'detail' && TAB !== 'detail') TRUOC = TAB;
@@ -296,7 +298,7 @@ document.addEventListener('click', function(e){
 });
 
 function card(o, gy){
-  var tags = (o.mucDo ? '<span class="tag ' + lvl(o.mucDo) + '">' + esc(o.mucDo) + '</span>' : '') +
+  var tags = (laCu(o) ? '<span class="tag cu">Khách cũ</span>' : '') + (o.mucDo ? '<span class="tag ' + lvl(o.mucDo) + '">' + esc(o.mucDo) + '</span>' : '') +
     (o.giaiDoan ? '<span class="tag">' + esc(o.giaiDoan) + '</span>' : '') +
     (o.nhac ? '<span class="tag ' + (o.nhac === 'Quá hạn' ? 'hot' : 'warm') + '">' + esc(o.nhac) + (o.henLh ? ' · ' + esc(o.henLh) : '') + '</span>' : '');
   var extra = [o.duAn, o.nganSach].filter(Boolean).join(' · ');
@@ -307,7 +309,12 @@ function card(o, gy){
 }
 
 /* ---------- Dữ liệu cục bộ (tải 1 lần, tìm/lọc ngay trên máy) ---------- */
-var K = ['id','ten','sdt','lienHe','nguon','duAn','loai','nganSach','mucDo','giaiDoan','henIso','lhIso','diem','ghiChu','taoIso','gapIso','chotIso'];
+var K = ['id','ten','sdt','lienHe','nguon','duAn','loai','nganSach','mucDo','giaiDoan','henIso','lhIso','diem','ghiChu','taoIso','gapIso','chotIso','kichIso'];
+// Khách cũ = data nhập từ Zalo / Sheet cũ, chưa được bạn cập nhật → không tính vào số liệu
+function laCu(o){ return !o.kichIso; }
+function laDataCu(o){ return !o.taoIso || /^Nhập từ/.test(o.ghiChu || '') || o.taoIso < o.kichIso; }
+var NHOM_KH = ['Khách mới thêm', 'Khách cũ đã chăm', 'Khách cũ (chưa cập nhật)'];
+function nhomKH(o){ return laCu(o) ? NHOM_KH[2] : laDataCu(o) ? NHOM_KH[1] : NHOM_KH[0]; }
 var KHM = { nam: 0, mt: [] };
 function tuMang(a){ var o = {}; K.forEach(function(k, i){ o[k] = a[i]; }); return o; }
 function nd(iso){ return iso ? iso.split('-').reverse().join('/') : ''; }
@@ -319,6 +326,7 @@ function tinh(o){
   o._s = boDau([o.ten, o.lienHe, o.id].join(' ').toLowerCase());
   o._so = String(o.sdt || '').replace(/\D/g, '');
   o._g = boDau(String(o.ghiChu || '').toLowerCase());
+  o.nhom = nhomKH(o);
   return o;
 }
 function boDau(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'); }
@@ -347,6 +355,7 @@ function capNhatCucBo(k){
   DS.some(function(x, j){ if (x.id === o.id) { i = j; return true; } });
   var cu = i > -1 ? DS[i] : null;
   o.taoIso = cu ? cu.taoIso : ngay(0); o.gapIso = cu ? cu.gapIso : ''; o.chotIso = cu ? cu.chotIso : '';
+  o.kichIso = k.kichIso || (cu && cu.kichIso) || ngay(0); o.nhom = nhomKH(o);
   if (!o.gapIso && GD_GAP.indexOf(o.giaiDoan) > -1) o.gapIso = ngay(0);
   if (!o.chotIso && GD_CHOT.indexOf(o.giaiDoan) > -1) o.chotIso = ngay(0);
   if (i > -1) DS[i] = o; else DS.push(o);
@@ -472,9 +481,10 @@ function renderHome(){
     '<div class="thanhv"><i style="width:' + (tong ? Math.round(daCham / tong * 100) : 0) + '%"></i></div></div></div>';
   // Hàng 1: kết quả so với kế hoạch
   var so = [
-    DS.filter(function(o){ return k.tu ? trongKy(o.taoIso, k) : true; }).length,
-    DS.filter(function(o){ return o.gapIso && trongKy(o.gapIso, k); }).length,
-    DS.filter(function(o){ return o.chotIso && trongKy(o.chotIso, k); }).length ];
+    DS.filter(function(o){ return o.kichIso && trongKy(o.kichIso, k); }).length,
+    DS.filter(function(o){ return o.kichIso && o.gapIso && trongKy(o.gapIso, k); }).length,
+    DS.filter(function(o){ return o.kichIso && o.chotIso && trongKy(o.chotIso, k); }).length ];
+  var soCu = DS.filter(laCu).length;
   var ten = ['Khách mới', 'Khách đi xem', 'Khách chốt'];
   h += '<div class="tde"><h3>Kết quả so với kế hoạch</h3><span>' + esc(k.ten) + '</span></div><div class="kpi3">' + so.map(function(n, i){
     var mt = keHoachKy(k, i), p = mt ? n / mt : 0, lp = !mt ? '' : p >= 1 ? 'ok' : p >= 0.7 ? 'warn' : 'bad';
@@ -482,19 +492,19 @@ function renderHome(){
       (k.tu ? (mt ? '<div class="kh">KH ' + (Math.round(mt * 10) / 10).toLocaleString('vi-VN') + ' · <span class="pt ' + lp + '">' + Math.round(p * 100) + '%</span></div>' +
         '<div class="thanh"><i style="width:' + Math.min(100, Math.round(p * 100)) + '%"></i></div>' : '<div class="kh">Chưa đặt kế hoạch</div>')
         : '<div class="kh">Toàn bộ</div>') + '</div>';
-  }).join('') + '</div>' + (k.tu ? '' : '<div class="meta" style="margin:6px 2px 0">Chọn Tháng / Năm ở góc trên để so % với kế hoạch.</div>');
+  }).join('') + '</div>' + '<div class="meta" style="margin:6px 2px 0">' + (k.tu ? '' : 'Chọn Tháng / Năm ở góc trên để so % với kế hoạch. ') +
+    (soCu ? 'Chưa tính ' + soCu.toLocaleString('vi-VN') + ' khách cũ (data Zalo / Sheet) – khách nào bạn cập nhật sẽ được tính.' : '') + '</div>';
   // Hàng 2: lối tắt
-  var o5 = [['today', '☎', 'Khách cần chăm', ds.length], ['add', '＋', 'Thêm khách mới'], ['find', '⌕', 'Tìm khách'], ['td', '▥', 'Tiến độ'], ['kh', '◎', 'Kế hoạch']];
+  var o5 = [['today', '☎', 'Hôm nay', ds.length], ['find', '⌕', 'Data KH'], ['td', '▥', 'Kết quả'], ['kh', '◎', 'Kế hoạch']];
   h += '<div class="tiles" style="margin-top:12px">' + o5.map(function(x, i){
-    return '<div class="tile' + (i === 0 ? ' c1' : '') + '" data-mo="' + x[0] + '">' + (x[3] ? '<span class="bd">' + x[3] + '</span>' : '') +
+    return '<div class="tile" data-mo="' + x[0] + '">' + (x[3] ? '<span class="bd">' + x[3] + '</span>' : '') +
       '<div class="icn">' + x[1] + '</div>' + x[2] + '</div>';
   }).join('') + '</div>';
   // Hàng 3: phân loại khách theo thời gian lọc
-  var ky = DS.filter(function(o){ return trongKy(o.taoIso, k); });
+  var ky = DS.filter(function(o){ return o.kichIso && trongKy(o.kichIso, k); });
   var muc = [['nong', 'Nóng', ky.filter(function(o){ return o.mucDo === 'Nóng'; }).length, 'mucDo', 'Nóng'],
     ['am', 'Ấm', ky.filter(function(o){ return o.mucDo === 'Ấm'; }).length, 'mucDo', 'Ấm'],
-    ['lanh', 'Lạnh', ky.filter(function(o){ return o.mucDo === 'Lạnh'; }).length, 'mucDo', 'Lạnh'],
-    ['moi', 'Mới', ky.filter(function(o){ return o.giaiDoan === 'Mới inbox'; }).length, 'giaiDoan', 'Mới inbox']];
+    ['moi', 'Mới', ky.filter(function(o){ return o.nhom === NHOM_KH[0]; }).length, 'nhom', NHOM_KH[0]]];
   h += '<div class="tde"><h3>Phân loại khách</h3><span>' + esc(k.ten) + '</span></div><div class="muc4">' + muc.map(function(x){
     return '<div class="muc ' + x[0] + '" data-loc="' + x[3] + '|' + esc(x[4]) + '"><div class="lb">' + x[1] + '</div><div class="so">' + x[2].toLocaleString('vi-VN') + '</div></div>';
   }).join('') + '</div>';
@@ -517,12 +527,12 @@ function renderToday(){ renderHome(); }
 /* ---------- Tìm khách ---------- */
 $('#q').addEventListener('input', function(){ clearTimeout(tFind); tFind = setTimeout(function(){ search(0); }, 150); });
 var NHOM_LOC = [['mucDo', 'Mức độ', 'Mức độ', true], ['giaiDoan', 'Giai đoạn', 'Giai đoạn'], ['duAn', 'Dự án', 'Dự án', true],
-  ['nguon', 'Nguồn', 'Nguồn'], ['loai', 'Loại sản phẩm', 'Loại sản phẩm', true]];
+  ['nguon', 'Nguồn', 'Nguồn'], ['loai', 'Loại sản phẩm', 'Loại sản phẩm', true], ['nhom', 'Nhóm khách', '', false, NHOM_KH]];
 var SEL = {}, FIND_KY = null;
 NHOM_LOC.forEach(function(g){ SEL[g[0]] = []; });
 function veBoLoc(){
   $('#panelLoc').innerHTML = NHOM_LOC.map(function(g){
-    var ds = (L[g[2]] || []).slice(); if (g[3]) ds.push('(chưa có)');
+    var ds = (g[4] || L[g[2]] || []).slice(); if (g[3]) ds.push('(chưa có)');
     return '<div class="nhom"><div>' + g[1] + '</div>' + ds.map(function(x){
       var on = SEL[g[0]].indexOf(x) > -1;
       return '<label class="chip' + (on ? ' on' : '') + '" data-g="' + g[0] + '" data-v="' + esc(x) + '"><input type="checkbox"' + (on ? ' checked' : '') + '>' + esc(x) + '</label>';
@@ -544,14 +554,15 @@ function veNutLoc(){
   var n = soLoc();
   $('#btnLoc').textContent = '⚙︎ Bộ lọc' + (n ? ' (' + n + ')' : '');
   $('#btnXoaLoc').hidden = !n && !FIND_KY;
-  $('#kyChip').innerHTML = FIND_KY ? '<span class="kyx" id="kyBo">Thêm trong: ' + esc(FIND_KY.ten) + ' ✕</span>' : '';
+  $('#kyChip').innerHTML = FIND_KY ? '<span class="kyx" id="kyBo">Cập nhật trong: ' + esc(FIND_KY.ten) + ' ✕</span>' : '';
   if (FIND_KY) $('#kyBo').onclick = function(){ FIND_KY = null; search(0); };
 }
 $('#btnLoc').onclick = function(){ var p = $('#panelLoc'); if (p.hidden) veBoLoc(); p.hidden = !p.hidden; };
 $('#btnXoaLoc').onclick = function(){ NHOM_LOC.forEach(function(g){ SEL[g[0]] = []; }); FIND_KY = null; if (!$('#panelLoc').hidden) veBoLoc(); search(0); };
 function locNhanh(g, v, k){
   NHOM_LOC.forEach(function(x){ SEL[x[0]] = []; });
-  SEL[g] = [v]; FIND_KY = k && k.tu ? k : null; $('#q').value = '';
+  SEL[g] = [v]; if (g !== 'nhom') SEL.nhom = NHOM_KH.slice(0, 2);
+  FIND_KY = k && k.tu ? k : null; $('#q').value = '';
   show('find'); $('#panelLoc').hidden = true; search(0);
 }
 function khopNhom(o, g){
@@ -565,7 +576,7 @@ function search(tu, giuViTri){
     var q = boDau($('#q').value.trim().toLowerCase()), qs = q.replace(/\D/g, '');
     KQ = DS.filter(function(o){
       for (var i = 0; i < NHOM_LOC.length; i++) if (!khopNhom(o, NHOM_LOC[i][0])) return false;
-      if (FIND_KY && !trongKy(o.taoIso, FIND_KY)) return false;
+      if (FIND_KY && !(o.kichIso && trongKy(o.kichIso, FIND_KY))) return false;
       if (!q) return true;
       return o._s.indexOf(q) > -1 || (qs.length >= 3 && o._so.indexOf(qs) > -1) || (q.length >= 3 && o._g.indexOf(q) > -1);
     });
@@ -774,6 +785,23 @@ function soVoiKH(d){
   }), d.tgNam);
   return h;
 }
+// Phân tích nguồn của khách mới / khách gặp / căn chốt trong kỳ (khách cũ được cập nhật → nguồn "Khách cũ")
+function veNguon(tu, den){
+  var k = { tu: tu, den: den };
+  var ct = [['Khách mới', function(o){ return trongKy(o.kichIso, k); }],
+    ['Khách gặp', function(o){ return o.gapIso && trongKy(o.gapIso, k); }],
+    ['Căn chốt', function(o){ return o.chotIso && trongKy(o.chotIso, k); }]];
+  return '<h3>Nguồn khách trong kỳ</h3><div class="card">' + ct.map(function(c, i){
+    var m = {}, n = 0;
+    DS.forEach(function(o){ if (!o.kichIso || !c[1](o)) return; var x = laDataCu(o) ? 'Khách cũ' : (o.nguon || 'Chưa rõ nguồn'); m[x] = (m[x] || 0) + 1; n++; });
+    var a = Object.keys(m).sort(function(x, y){ return m[y] - m[x]; });
+    return '<div class="ng"' + (i ? ' style="border-top:1px dashed var(--line);padding-top:10px"' : '') + '><div class="top"><b>' + c[0] + '</b><b>' + n + '</b></div>' +
+      (a.length ? a.map(function(x){
+        return '<div class="top"><span>' + esc(x) + '</span><span>' + m[x] + ' · ' + Math.round(m[x] / n * 100) + '%</span></div>' +
+          '<div class="bar"><i style="width:' + Math.round(m[x] / n * 100) + '%;background:' + (x === 'Khách cũ' ? '#B9AE98' : 'var(--gold)') + '"></i></div>';
+      }).join('') : '<div class="meta">Chưa có khách.</div>') + '</div>';
+  }).join('') + '<div class="meta" style="margin-top:10px">"Khách cũ" = data Zalo / Sheet cũ mà bạn đã cập nhật lại trong kỳ.</div></div>';
+}
 function loadTD(tu, den){
   $('#tab-td').innerHTML = '<div class="empty">Đang tải…</div>';
   call('apiBaoCao', tu || '', den || '').then(renderTD).catch(err);
@@ -789,6 +817,7 @@ function renderTD(d){
       return '<div><div class="n">' + n + '</div><div class="meta">' + TEN_CT[k] + '</div></div>'; }).join('') + '</div>' +
     so.map(function(n, k){ return '<div class="meta" style="margin-top:10px">' + TEN_CT[k] + ' · ' + n + '</div>' +
       '<div class="bar"><i style="width:' + Math.round(n / mx * 100) + '%;background:var(--navy)"></i></div>'; }).join('') + '</div>';
+  h += veNguon(d.tu, d.den);
   h += '<h3>Tỷ lệ chuyển đổi</h3><div class="card">' + cv.map(function(x){
       return '<div class="top" style="margin-top:8px"><span>' + x[0] + '</span><b>' + (x[1] * 100).toFixed(1) + '%</b></div>' +
         '<div class="bar"><i style="width:' + Math.min(100, x[1] * 100) + '%;background:var(--gold)"></i></div>'; }).join('') +
