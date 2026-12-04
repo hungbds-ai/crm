@@ -683,6 +683,7 @@ function renderDetail(r, im){
   h += '<h3>Gợi ý chăm sóc</h3><div class="card"><div class="gy" id="gyCT" style="margin-top:0">💡 Đang phân tích…</div>' +
     '<div class="btns"><button class="btn gold" data-act="cl">Phân tích chuyên sâu (Claude)</button></div>' +
     '<div class="meta" id="clInfo" style="margin-top:6px"></div>' +
+    '<div id="clXem" hidden style="margin-top:10px"></div>' +
     '<div id="clForm" hidden style="margin-top:8px"><input id="clLink" placeholder="https://claude.ai/project/..." autocomplete="off">' +
     '<div class="meta" style="margin-top:4px">Mở dự án "Trợ lý BĐS Vinhomes" trên claude.ai, chép link trên thanh địa chỉ rồi dán vào đây.</div>' +
     '<div class="btns"><button class="btn sm" data-act="cls">Lưu link</button><button class="btn ghost sm" data-act="clh">Huỷ</button></div></div>' +
@@ -731,12 +732,22 @@ function renderDetail(r, im){
   box.querySelector('[data-act=cl]').onclick = function(){
     if (!NHAC) { toast('Đang chuẩn bị hồ sơ khách, bấm lại sau 1–2 giây'); return; }
     if (!LINK && $('#clForm').hidden) { $('#clForm').hidden = false; toast('Gắn link dự án "Trợ lý BĐS Vinhomes" một lần, lần sau bấm là mở đúng dự án.'); return; }
-    var ok = false;
-    try { fallback(NHAC); ok = true; } catch (e) {}
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(NHAC).catch(function(){});
-    var url = LINK || ('https://claude.ai/new' + (encodeURIComponent(NHAC).length < 7000 ? '?q=' + encodeURIComponent(NHAC) : ''));
-    window.open(url, '_blank');
-    toast(LINK ? 'Đã chép hồ sơ khách. Trong dự án Claude: dán vào ô chat rồi gửi.' : 'Đã chép hồ sơ khách. Trong Claude: nếu ô chat còn trống thì dán vào rồi gửi.');
+    // Bước 1: chép hồ sơ + lịch sử chăm sóc, hiện ra để xem; Bước 2: bấm mở Claude rồi dán
+    var chep = function(){
+      try { fallback(NHAC); } catch (e) {}
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(NHAC).catch(function(){});
+    };
+    chep();
+    var soLan = (NHAC.split('LỊCH SỬ CHĂM SÓC')[1] || '').split('\n- ').length - 1;
+    var x = $('#clXem'); x.hidden = false;
+    x.innerHTML = '<div class="gy" style="margin-top:0">✓ <b>Đã chép</b> hồ sơ khách và ' + (soLan > 0 && !/Chưa có ghi nhận/.test(NHAC) ? soLan + ' lần chăm sóc' : 'lịch sử chăm sóc') +
+      '.<br>Bấm <b>Mở Claude</b> → chạm vào ô chat → <b>giữ ngón tay → Dán</b> (máy tính: Ctrl+V) → Gửi.</div>' +
+      '<div class="pts" id="clNoiDung" style="max-height:200px;overflow:auto;font-size:12.5px">' + esc(NHAC) + '</div>' +
+      '<div class="btns"><a class="btn gold" id="clMo" target="_blank" href="' + esc(LINK || 'https://claude.ai/new') + '">Mở Claude để dán</a>' +
+      '<button class="btn ghost" id="clChep">Chép lại</button></div>';
+    $('#clChep').onclick = function(){ chep(); toast('Đã chép lại hồ sơ khách'); };
+    $('#clMo').onclick = function(){ chep(); };
+    x.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   var ptsLan = 0;
   box.querySelector('[data-act=pts]').onclick = function(){
@@ -787,7 +798,7 @@ function copy(t){
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done).catch(function(){ fallback(t); done(); });
   else { fallback(t); done(); }
 }
-function fallback(t){ var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); }
+function fallback(t){ var a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.top = '0'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { a.setSelectionRange(0, t.length); } catch (e) {} try { document.execCommand('copy'); } catch (e) {} a.remove(); }
 
 /* ---------- Tiến độ & Kế hoạch ---------- */
 var BC = null, CT = 2;
