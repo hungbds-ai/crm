@@ -682,6 +682,10 @@ function renderDetail(r, im){
 
   h += '<h3>Gợi ý chăm sóc</h3><div class="card"><div class="gy" id="gyCT" style="margin-top:0">💡 Đang phân tích…</div>' +
     '<div class="btns"><button class="btn gold" data-act="cl">Phân tích chuyên sâu (Claude)</button></div>' +
+    '<div class="meta" id="clInfo" style="margin-top:6px"></div>' +
+    '<div id="clForm" hidden style="margin-top:8px"><input id="clLink" placeholder="https://claude.ai/project/..." autocomplete="off">' +
+    '<div class="meta" style="margin-top:4px">Mở dự án "Trợ lý BĐS Vinhomes" trên claude.ai, chép link trên thanh địa chỉ rồi dán vào đây.</div>' +
+    '<div class="btns"><button class="btn sm" data-act="cls">Lưu link</button><button class="btn ghost sm" data-act="clh">Huỷ</button></div></div>' +
     '<div class="btns" style="margin-top:8px"><button class="btn ghost" data-act="gyl">Gợi ý lại</button><button class="btn ghost" data-act="pts">Gemini phân tích nhanh</button></div>' +
     '<div id="ptsCT" hidden></div></div>';
   h += '<h3>Ghi nhận chăm sóc</h3><form class="card" id="fLog">' +
@@ -710,9 +714,23 @@ function renderDetail(r, im){
   };
   box.querySelector('[data-act=gyl]').onclick = function(){ layGY(true); };
   var NHAC = '', LINK = '';
-  call('apiNhacClaude', k.id).then(function(t){ NHAC = t.text; LINK = t.link; }).catch(function(){});
+  var veCL = function(){
+    $('#clInfo').innerHTML = LINK ? '✓ Mở dự án Claude đã gắn · <a data-act="cll" style="color:var(--gold);cursor:pointer">Đổi link</a>'
+      : 'Chưa gắn dự án Claude · <a data-act="cll" style="color:var(--gold);cursor:pointer">Gắn link "Trợ lý BĐS Vinhomes"</a>';
+    box.querySelector('[data-act=cll]').onclick = function(){ $('#clLink').value = LINK; $('#clForm').hidden = false; };
+  };
+  box.querySelector('[data-act=clh]').onclick = function(){ $('#clForm').hidden = true; };
+  box.querySelector('[data-act=cls]').onclick = function(){
+    var b = this; b.disabled = true;
+    call('apiLuuLinkClaude', $('#clLink').value).then(function(r){
+      LINK = r.link; b.disabled = false; $('#clForm').hidden = true; veCL();
+      toast(LINK ? 'Đã gắn dự án Claude. Bấm "Phân tích chuyên sâu" để mở.' : 'Đã bỏ link – nút sẽ mở cuộc trò chuyện mới.');
+    }).catch(function(e){ b.disabled = false; err(e); });
+  };
+  call('apiNhacClaude', k.id).then(function(t){ NHAC = t.text; LINK = t.link; veCL(); }).catch(function(){});
   box.querySelector('[data-act=cl]').onclick = function(){
     if (!NHAC) { toast('Đang chuẩn bị hồ sơ khách, bấm lại sau 1–2 giây'); return; }
+    if (!LINK && $('#clForm').hidden) { $('#clForm').hidden = false; toast('Gắn link dự án "Trợ lý BĐS Vinhomes" một lần, lần sau bấm là mở đúng dự án.'); return; }
     var ok = false;
     try { fallback(NHAC); ok = true; } catch (e) {}
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(NHAC).catch(function(){});
