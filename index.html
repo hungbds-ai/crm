@@ -744,7 +744,8 @@ function renderDetail(r, im){
       '.<br>Bấm <b>Mở Claude</b> → chạm vào ô chat → <b>giữ ngón tay → Dán</b> (máy tính: Ctrl+V) → Gửi.</div>' +
       '<div class="pts" id="clNoiDung" style="max-height:200px;overflow:auto;font-size:12.5px">' + esc(NHAC) + '</div>' +
       '<div class="btns"><a class="btn gold" id="clMo" target="_blank" href="' + esc(LINK || 'https://claude.ai/new') + '">Mở Claude để dán</a>' +
-      '<button class="btn ghost" id="clChep">Chép lại</button></div>';
+      '<button class="btn ghost" id="clChep">Chép lại</button></div>' +
+      (LINK && encodeURIComponent(NHAC).length < 12000 ? '<div class="meta" style="margin-top:8px">Hoặc <a target="_blank" style="color:var(--gold)" href="https://claude.ai/new?q=' + encodeURIComponent(NHAC) + '">mở chat mới đã điền sẵn</a> (nằm ngoài dự án, không có bảng hàng).</div>' : '');
     $('#clChep').onclick = function(){ chep(); toast('Đã chép lại hồ sơ khách'); };
     $('#clMo').onclick = function(){ chep(); };
     x.scrollIntoView({ behavior: 'smooth', block: 'start' });
