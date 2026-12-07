@@ -87,6 +87,7 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .kq .top b{font-size:15px;color:var(--navy)}.kq .so{font-size:22px;font-weight:700;color:var(--navy)}.kq .so small{font-size:13px;font-weight:400;color:var(--muted)}
 .kq .ngl{font-size:13.5px;line-height:1.55;color:#3d3423;margin-top:6px}.kq .ngl b{color:var(--navy)}
 .kq .xem{font-size:12.5px;color:var(--gold);font-weight:600;margin-top:6px}
+.chip.ph:before{display:none}.chip.ph{background:#F6F2EA}
 .tag.cu{background:#EEE9DF;color:#6B5B3E}
 .nut.goi{background:var(--navy);color:#fff}.nut.zl{background:#0068FF;color:#fff}
 #fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--gold),#8C6A35);color:#fff;font-size:30px;box-shadow:0 6px 16px rgba(20,38,63,.35);z-index:9;cursor:pointer}
@@ -266,10 +267,31 @@ function toast(m){ var t = $('#toast'); t.textContent = m; t.style.display = 'bl
 function err(e){ toast((e && e.message) || String(e)); }
 function ngay(n){ var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function formData(f){ var o = {}; [].forEach.call(f.elements, function(x){ if (x.name) o[x.name] = x.value; }); return o; }
+// Lịch nhắc chăm sóc theo mức độ + giai đoạn (số ngày tới lần liên hệ tiếp)
+var DA_XEM = ['Đã xem nhà mẫu', 'Đang cân nhắc', 'Đặt cọc'];
+function lichNhac(md, gd, k){
+  if (gd === 'Mới inbox' || md === 'Mới') return [1, 'Khách mới: tương tác mỗi ngày'];
+  if (md === 'Nóng' && gd === 'Đã xem nhà mẫu') return [1, 'Nóng + đã xem nhà mẫu: chăm mỗi ngày'];
+  if (md === 'Nóng' && gd === 'Đang cân nhắc') return [4, 'Nóng + đang cân nhắc: 3–5 ngày chăm 1 lần'];
+  if (md === 'Ấm' && (DA_XEM.indexOf(gd) > -1 || (k && k.gapIso))) return [12, 'Ấm + đã đi xem: 10–15 ngày chăm 1 lần'];
+  if (md === 'Nóng') return [2, 'Khách nóng: 2 ngày'];
+  if (md === 'Ấm') return [7, 'Khách ấm: 7 ngày'];
+  if (md === 'Lạnh') return [30, 'Khách lạnh: 30 ngày'];
+  return [3, ''];
+}
+// Khách mới: đếm số lần liên tiếp gần nhất khách chưa phản hồi / không chia sẻ
+var RE_IM = /chưa (phản hồi|trả lời|rep|xem|đọc|nghe)|không (phản hồi|trả lời|rep|nghe|bắt máy|nhấc máy|chia sẻ)|im lặng|thuê bao|bận máy|^seen|đã xem tin|chưa chia sẻ/i;
+function soLanIm(ls){
+  var n = 0;
+  for (var i = 0; i < ls.length; i++) { if (RE_IM.test(ls[i].phanHoi || '')) n++; else break; }
+  return n;
+}
 function lvl(m){ return m === 'Nóng' ? 'hot' : m === 'Ấm' ? 'warm' : m === 'Lạnh' ? 'cold' : m === 'Mới' ? 'new' : ''; }
 function opts(list, val, blank){
   var h = blank ? '<option value="">—</option>' : '';
-  return h + (L[list] || []).map(function(x){ return '<option' + (x === val ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
+  var ds = (L[list] || []).slice();
+  if (val && ds.indexOf(val) < 0) ds.push(val); // giữ giá trị cũ không còn trong danh mục
+  return h + ds.map(function(x){ return '<option' + (x === val ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
 }
 
 var TAB = 'home', TRUOC = 'home';
@@ -693,11 +715,16 @@ function renderDetail(r, im){
     '<div class="btns"><button class="btn sm" data-act="cls">Lưu link</button><button class="btn ghost sm" data-act="clh">Huỷ</button></div></div>' +
     '<div class="btns" style="margin-top:8px"><button class="btn ghost" data-act="gyl">Gợi ý lại</button><button class="btn ghost" data-act="pts">Gemini phân tích nhanh</button></div>' +
     '<div id="ptsCT" hidden></div></div>';
+  var im = (k.mucDo === 'Mới' || k.giaiDoan === 'Mới inbox') ? soLanIm(r.lichSu || []) : 0;
+  if (im >= 3) h += '<div class="gy" style="border-left-color:var(--cold);background:#EEF3FA">💤 Khách đã <b>' + im + ' lần liên tiếp</b> chưa phản hồi / không chia sẻ. Nên chuyển sang <b>Lạnh</b>, giãn lịch 30 ngày.' +
+    '<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="lanh">Chuyển sang Lạnh</button></div></div>';
   h += '<h3>Ghi nhận chăm sóc</h3><form class="card" id="fLog">' +
     '<div class="row2"><div><label>Kênh</label><select name="kenh">' + opts('Kênh liên hệ', '') + '</select></div>' +
-    '<div><label>Hẹn liên hệ tiếp</label><input type="date" name="henLh" value="' + ngay(3) + '"></div></div>' +
+    '<div><label>Hẹn liên hệ tiếp</label><input type="date" name="henLh" id="henLog" value="' + ngay(lichNhac(k.mucDo, k.giaiDoan, k)[0]) + '"></div></div>' +
+    '<div class="meta" id="henGY" style="margin-top:4px"></div>' +
     '<label>Nội dung trao đổi *</label><textarea name="noiDung" required placeholder="Đã gửi mặt bằng, khách hỏi tiến độ thanh toán…"></textarea>' +
     '<label>Phản hồi của khách</label><textarea name="phanHoi" placeholder="Băn khoăn về dòng tiền, muốn so sánh thêm…"></textarea>' +
+    '<div style="margin-top:6px"><span class="chip ph" data-ph="Chưa phản hồi">Chưa phản hồi</span><span class="chip ph" data-ph="Không nghe máy">Không nghe máy</span><span class="chip ph" data-ph="Không chia sẻ nhu cầu">Không chia sẻ</span></div>' +
     '<div class="row2"><div><label>Giai đoạn</label><select name="giaiDoan" id="selGD">' + opts('Giai đoạn', k.giaiDoan) + '</select></div>' +
     '<div><label>Mức độ</label><select name="mucDo">' + opts('Mức độ', k.mucDo, true) + '</select></div></div>' +
     '<div class="btns"><button class="btn" type="submit">Lưu chăm sóc</button></div></form>';
@@ -769,7 +796,28 @@ function renderDetail(r, im){
   var zl = box.querySelector('[data-act=zl]');
   if (zl) zl.onclick = function(){ copy(k.lienHe); toast('Đã chép tên Zalo "' + k.lienHe + '". Mở Zalo, dán vào ô Tìm kiếm.'); };
   $('#selGD').onchange = function(){ call('apiMauTin', this.value).then(renderTpl).catch(err); };
-  var f = $('#fLog');
+  var f = $('#fLog'), henTay = false;
+  var goiYHen = function(){
+    var x = lichNhac(f.mucDo.value || k.mucDo, f.giaiDoan.value || k.giaiDoan, k);
+    if (!henTay) f.henLh.value = ngay(x[0]);
+    $('#henGY').textContent = x[1] ? '⏰ ' + x[1] + ' → hẹn ' + nd(ngay(x[0])) : '';
+  };
+  f.henLh.onchange = function(){ henTay = true; };
+  f.mucDo.onchange = goiYHen;
+  var gdCu = $('#selGD').onchange;
+  $('#selGD').onchange = function(){ gdCu.call(this); goiYHen(); };
+  goiYHen();
+  [].forEach.call(f.querySelectorAll('[data-ph]'), function(c){
+    c.onclick = function(){ f.phanHoi.value = c.dataset.ph; if (!f.noiDung.value) f.noiDung.value = 'Gọi / nhắn chăm sóc'; };
+  });
+  var btLanh = box.querySelector('[data-act=lanh]');
+  if (btLanh) btLanh.onclick = function(){
+    f.mucDo.value = 'Lạnh'; if ([].some.call(f.giaiDoan.options, function(o){ return o.value === 'Im lặng'; })) f.giaiDoan.value = 'Im lặng';
+    henTay = false; goiYHen();
+    if (!f.noiDung.value) f.noiDung.value = 'Khách nhiều lần chưa phản hồi – chuyển Lạnh, giãn lịch chăm';
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('Đã chọn Lạnh + Im lặng. Bấm "Lưu chăm sóc" để xác nhận.');
+  };
   f.onsubmit = function(ev){
     ev.preventDefault();
     var d = formData(f), b = f.querySelector('[type=submit]');
