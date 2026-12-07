@@ -205,11 +205,15 @@ function call(fn){
   var args = [].slice.call(arguments, 1);
   if (!MA) { hienDN(''); return Promise.reject(new Error('Chưa đăng nhập')); }
   var ctl = window.AbortController ? new AbortController() : null;
-  var hen = setTimeout(function(){ if (ctl) ctl.abort(); }, 90000);
+  var hen = setTimeout(function(){ if (ctl) ctl.abort(); }, fn === 'apiGoiY' ? 45000 : 90000);
   return fetch(API, { method: 'POST', body: JSON.stringify({ k: MA, fn: fn, args: args }), signal: ctl ? ctl.signal : undefined,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
     .then(function(r){ return r.json(); })
-    .catch(function(){ var e = new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); e.mang = true; throw e; })
+    .catch(function(){
+      var cham = ctl && ctl.signal.aborted;
+      var e = new Error(cham ? 'Máy chủ phản hồi quá lâu, thử lại sau.' : 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+      e.mang = !cham; throw e;
+    })
     .then(function(r){
       clearTimeout(hen);
       if (r.ok) return r.data;
