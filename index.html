@@ -267,18 +267,29 @@ function toast(m){ var t = $('#toast'); t.textContent = m; t.style.display = 'bl
 function err(e){ toast((e && e.message) || String(e)); }
 function ngay(n){ var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function formData(f){ var o = {}; [].forEach.call(f.elements, function(x){ if (x.name) o[x.name] = x.value; }); return o; }
-// Lịch nhắc chăm sóc theo mức độ + giai đoạn (số ngày tới lần liên hệ tiếp)
+// Lịch nhắc chăm sóc theo giai đoạn + mức độ: [số ngày tới lần liên hệ tiếp (0 = không nhắc), giải thích]
 var DA_XEM = ['Đã xem nhà mẫu', 'Đang cân nhắc', 'Đặt cọc'];
+var LICH_GD = {
+  'Đã tư vấn':      { 'Nóng': 2, 'Ấm': 5, 'Lạnh': 14 },
+  'Đã xem nhà mẫu': { 'Nóng': 1, 'Ấm': 7, 'Lạnh': 14 },
+  'Đang cân nhắc':  { 'Nóng': 4, 'Ấm': 12, 'Lạnh': 21 }
+};
 function lichNhac(md, gd, k){
-  if (gd === 'Mới inbox' || md === 'Mới') return [1, 'Khách mới: tương tác mỗi ngày'];
-  if (md === 'Nóng' && gd === 'Đã xem nhà mẫu') return [1, 'Nóng + đã xem nhà mẫu: chăm mỗi ngày'];
-  if (md === 'Nóng' && gd === 'Đang cân nhắc') return [4, 'Nóng + đang cân nhắc: 3–5 ngày chăm 1 lần'];
-  if (md === 'Ấm' && (DA_XEM.indexOf(gd) > -1 || (k && k.gapIso))) return [12, 'Ấm + đã đi xem: 10–15 ngày chăm 1 lần'];
+  if (gd === 'Ngừng chăm sóc') return [0, 'Ngừng chăm sóc: không đặt lịch nhắc'];
+  if (gd === 'Đã ký HĐ') return [30, 'Đã ký HĐ: 30 ngày – báo tiến độ, xin giới thiệu'];
+  if (gd === 'Đặt cọc') return [2, 'Đặt cọc: 2–3 ngày – nhắc giấy tờ, lịch ký HĐ'];
+  if (gd === 'Im lặng') return [30, 'Im lặng: 30 ngày – 1 tin có giá trị mỗi tháng'];
+  if (gd === 'Mới inbox' || md === 'Mới') return [1, 'Khách mới: tương tác mỗi ngày, tối đa 5 ngày rồi phân loại'];
+  if (gd === 'Hẹn xem nhà mẫu') return [1, 'Hẹn xem nhà mẫu: đặt ngày nhắc = 1 ngày trước buổi xem'];
+  var n = (LICH_GD[gd] || {})[md];
+  if (n) return [n, md + ' + ' + gd.toLowerCase() + ': ' + (n === 1 ? 'chăm mỗi ngày' : (n === 4 ? '3–5' : n === 12 ? '10–15' : n) + ' ngày chăm 1 lần')];
+  if (md === 'Ấm' && k && k.gapIso) return [12, 'Ấm + đã đi xem: 10–15 ngày chăm 1 lần'];
   if (md === 'Nóng') return [2, 'Khách nóng: 2 ngày'];
   if (md === 'Ấm') return [7, 'Khách ấm: 7 ngày'];
   if (md === 'Lạnh') return [30, 'Khách lạnh: 30 ngày'];
   return [3, ''];
 }
+function ngayHen(x){ return x[0] ? ngay(x[0]) : ''; }
 // Khách mới: đếm số lần liên tiếp gần nhất khách chưa phản hồi / không chia sẻ
 var RE_IM = /chưa (phản hồi|trả lời|rep|xem|đọc|nghe)|không (phản hồi|trả lời|rep|nghe|bắt máy|nhấc máy|chia sẻ)|im lặng|thuê bao|bận máy|^seen|đã xem tin|chưa chia sẻ/i;
 function soLanIm(ls){
@@ -720,7 +731,7 @@ function renderDetail(r, im){
     '<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="lanh">Chuyển sang Lạnh</button></div></div>';
   h += '<h3>Ghi nhận chăm sóc</h3><form class="card" id="fLog">' +
     '<div class="row2"><div><label>Kênh</label><select name="kenh">' + opts('Kênh liên hệ', '') + '</select></div>' +
-    '<div><label>Hẹn liên hệ tiếp</label><input type="date" name="henLh" id="henLog" value="' + ngay(lichNhac(k.mucDo, k.giaiDoan, k)[0]) + '"></div></div>' +
+    '<div><label>Hẹn liên hệ tiếp</label><input type="date" name="henLh" id="henLog" value="' + ngayHen(lichNhac(k.mucDo, k.giaiDoan, k)) + '"></div></div>' +
     '<div class="meta" id="henGY" style="margin-top:4px"></div>' +
     '<label>Nội dung trao đổi *</label><textarea name="noiDung" required placeholder="Đã gửi mặt bằng, khách hỏi tiến độ thanh toán…"></textarea>' +
     '<label>Phản hồi của khách</label><textarea name="phanHoi" placeholder="Băn khoăn về dòng tiền, muốn so sánh thêm…"></textarea>' +
@@ -799,8 +810,8 @@ function renderDetail(r, im){
   var f = $('#fLog'), henTay = false;
   var goiYHen = function(){
     var x = lichNhac(f.mucDo.value || k.mucDo, f.giaiDoan.value || k.giaiDoan, k);
-    if (!henTay) f.henLh.value = ngay(x[0]);
-    $('#henGY').textContent = x[1] ? '⏰ ' + x[1] + ' → hẹn ' + nd(ngay(x[0])) : '';
+    if (!henTay) f.henLh.value = ngayHen(x);
+    $('#henGY').textContent = x[1] ? '⏰ ' + x[1] + (x[0] ? ' → hẹn ' + nd(ngay(x[0])) : '') : '';
   };
   f.henLh.onchange = function(){ henTay = true; };
   f.mucDo.onchange = goiYHen;
