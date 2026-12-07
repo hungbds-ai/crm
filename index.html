@@ -96,7 +96,7 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .meta{color:var(--muted);font-size:13px;margin-top:4px}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#EEF1F5;color:var(--navy);margin:4px 4px 0 0}
-.tag.hot{background:#FBE9E7;color:var(--hot)}.tag.warm{background:#FDF0E1;color:var(--warm)}.tag.cold{background:#E6EFF9;color:var(--cold)}
+.tag.hot{background:#FBE9E7;color:var(--hot)}.tag.warm{background:#FDF0E1;color:var(--warm)}.tag.cold{background:#E6EFF9;color:var(--cold)}.tag.new{background:#F3E9D6;color:var(--new)}
 .score{font-weight:600;color:var(--navy);font-size:13px;white-space:nowrap}
 h3{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--gold);margin:18px 2px 8px}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
@@ -262,7 +262,7 @@ function toast(m){ var t = $('#toast'); t.textContent = m; t.style.display = 'bl
 function err(e){ toast((e && e.message) || String(e)); }
 function ngay(n){ var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function formData(f){ var o = {}; [].forEach.call(f.elements, function(x){ if (x.name) o[x.name] = x.value; }); return o; }
-function lvl(m){ return m === 'Nóng' ? 'hot' : m === 'Ấm' ? 'warm' : m === 'Lạnh' ? 'cold' : ''; }
+function lvl(m){ return m === 'Nóng' ? 'hot' : m === 'Ấm' ? 'warm' : m === 'Lạnh' ? 'cold' : m === 'Mới' ? 'new' : ''; }
 function opts(list, val, blank){
   var h = blank ? '<option value="">—</option>' : '';
   return h + (L[list] || []).map(function(x){ return '<option' + (x === val ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
@@ -509,7 +509,7 @@ function renderHome(){
   var ky = DS.filter(function(o){ return o.kichIso && trongKy(o.kichIso, k); });
   var muc = [['nong', 'Nóng', ky.filter(function(o){ return o.mucDo === 'Nóng'; }).length, 'mucDo', 'Nóng'],
     ['am', 'Ấm', ky.filter(function(o){ return o.mucDo === 'Ấm'; }).length, 'mucDo', 'Ấm'],
-    ['moi', 'Mới', ky.filter(function(o){ return o.nhom === NHOM_KH[0]; }).length, 'nhom', NHOM_KH[0]]];
+    ['moi', 'Mới', ky.filter(function(o){ return o.mucDo === 'Mới'; }).length, 'mucDo', 'Mới']];
   h += '<div class="tde"><h3>Phân loại khách</h3><span>' + esc(k.ten) + '</span></div><div class="muc4">' + muc.map(function(x){
     return '<div class="muc ' + x[0] + '" data-loc="' + x[3] + '|' + esc(x[4]) + '"><div class="lb">' + x[1] + '</div><div class="so">' + x[2].toLocaleString('vi-VN') + '</div></div>';
   }).join('') + '</div>';
@@ -613,7 +613,7 @@ if (window.IntersectionObserver) new IntersectionObserver(function(es){
 
 /* ---------- Thêm / sửa khách ---------- */
 function renderForm(o){
-  var e = o || {}, edit = !!o;
+  var e = o || { mucDo: 'Mới' }, edit = !!o;
   var sel = function(lab, name, list, req){ return '<label>' + lab + '</label><select name="' + name + '">' + opts(list, e[name], !req) + '</select>'; };
   var h = (edit ? '<h3>Sửa thông tin – ' + esc(e.id) + '</h3>' : '<h3>Khách hàng mới</h3>') + '<form class="card">' +
     '<label>Họ tên *</label><input name="ten" required value="' + esc(e.ten) + '">' +
