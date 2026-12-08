@@ -61,6 +61,11 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .tile .icn{width:38px;height:38px;margin:0 auto 6px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--navy);color:var(--gold2);font-size:19px}
 .tile .bd{position:absolute;top:4px;right:6px;background:var(--hot);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:1px 6px}
 .muc4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gd8{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.gdc{background:#fff;border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:10px;padding:7px 8px;cursor:pointer;min-width:0}
+.gdc{padding:7px 6px}.gdc .lb{font-size:11px;color:var(--muted);line-height:1.25;min-height:2.5em}
+.gdc .so{font-size:19px;font-weight:700;color:var(--navy);margin-top:2px}
+.gdc.c0{border-top-color:var(--gold)}.gdc.c4{border-top-color:var(--ok)}
 .muc{background:#fff;border:1px solid var(--line);border-left:4px solid;border-radius:12px;padding:9px 10px;cursor:pointer}
 .muc .lb{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
 .muc .so{font-size:24px;font-weight:700;margin-top:2px}
@@ -268,10 +273,10 @@ function err(e){ toast((e && e.message) || String(e)); }
 function ngay(n){ var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function formData(f){ var o = {}; [].forEach.call(f.elements, function(x){ if (x.name) o[x.name] = x.value; }); return o; }
 // Lịch nhắc chăm sóc theo giai đoạn + mức độ: [số ngày tới lần liên hệ tiếp (0 = không nhắc), giải thích]
-var DA_XEM = ['Đã xem nhà mẫu', 'Đang cân nhắc', 'Đặt cọc'];
+var DA_XEM = ['Đã gặp', 'Đang cân nhắc', 'Đặt cọc'];
 var LICH_GD = {
-  'Đã tư vấn':      { 'Nóng': 2, 'Ấm': 5, 'Lạnh': 14 },
-  'Đã xem nhà mẫu': { 'Nóng': 1, 'Ấm': 7, 'Lạnh': 14 },
+  'Đang tư vấn':      { 'Nóng': 2, 'Ấm': 5, 'Lạnh': 14 },
+  'Đã gặp': { 'Nóng': 1, 'Ấm': 7, 'Lạnh': 14 },
   'Đang cân nhắc':  { 'Nóng': 4, 'Ấm': 12, 'Lạnh': 21 }
 };
 function lichNhac(md, gd, k){
@@ -279,8 +284,8 @@ function lichNhac(md, gd, k){
   if (gd === 'Đã ký HĐ') return [30, 'Đã ký HĐ: 30 ngày – báo tiến độ, xin giới thiệu'];
   if (gd === 'Đặt cọc') return [2, 'Đặt cọc: 2–3 ngày – nhắc giấy tờ, lịch ký HĐ'];
   if (gd === 'Im lặng') return [30, 'Im lặng: 30 ngày – 1 tin có giá trị mỗi tháng'];
-  if (gd === 'Mới inbox' || md === 'Mới') return [1, 'Khách mới: tương tác mỗi ngày, tối đa 5 ngày rồi phân loại'];
-  if (gd === 'Hẹn xem nhà mẫu') return [1, 'Hẹn xem nhà mẫu: đặt ngày nhắc = 1 ngày trước buổi xem'];
+  if (gd === 'Mới' || md === 'Mới') return [1, 'Khách mới: tương tác mỗi ngày, tối đa 5 ngày rồi phân loại'];
+  if (gd === 'Hẹn gặp') return [1, 'Hẹn gặp: đặt ngày nhắc = 1 ngày trước buổi xem'];
   var n = (LICH_GD[gd] || {})[md];
   if (n) return [n, md + ' + ' + gd.toLowerCase() + ': ' + (n === 1 ? 'chăm mỗi ngày' : (n === 4 ? '3–5' : n === 12 ? '10–15' : n) + ' ngày chăm 1 lần')];
   if (md === 'Ấm' && k && k.gapIso) return [12, 'Ấm + đã đi xem: 10–15 ngày chăm 1 lần'];
@@ -406,7 +411,7 @@ function capNhatCucBo(k){
 
 /* ---------- Gợi ý chăm sóc (AI) ---------- */
 var GY = {}, GY_CHO = [], GY_DANG = 0;
-var GD_GAP = ['Đã xem nhà mẫu', 'Đang cân nhắc', 'Đặt cọc', 'Đã ký HĐ'], GD_CHOT = ['Đặt cọc', 'Đã ký HĐ'];
+var GD_GAP = ['Đã gặp', 'Đang cân nhắc', 'Đặt cọc', 'Đã ký HĐ'], GD_CHOT = ['Đặt cọc', 'Đã ký HĐ'];
 function veGY(r){
   return (r.ai ? '✨ <b>AI gợi ý:</b> ' : '💡 <b>Gợi ý:</b> ') + esc(r.text) +
     (r.loi ? '<small>AI chưa chạy được: ' + esc(r.loi) + '</small>' : '');
@@ -534,8 +539,7 @@ function renderHome(){
       (k.tu ? (mt ? '<div class="kh">KH ' + (Math.round(mt * 10) / 10).toLocaleString('vi-VN') + ' · <span class="pt ' + lp + '">' + Math.round(p * 100) + '%</span></div>' +
         '<div class="thanh"><i style="width:' + Math.min(100, Math.round(p * 100)) + '%"></i></div>' : '<div class="kh">Chưa đặt kế hoạch</div>')
         : '<div class="kh">Toàn bộ</div>') + '</div>';
-  }).join('') + '</div>' + '<div class="meta" style="margin:6px 2px 0">' + (k.tu ? '' : 'Chọn Tháng / Năm ở góc trên để so % với kế hoạch. ') +
-    (soCu ? 'Chưa tính ' + soCu.toLocaleString('vi-VN') + ' khách cũ (data Zalo / Sheet) – khách nào bạn cập nhật sẽ được tính.' : '') + '</div>';
+  }).join('') + '</div>';
   // Hàng 2: lối tắt
   var o5 = [['today', '☎', 'Hôm nay', ds.length], ['find', '⌕', 'Data KH'], ['td', '▥', 'Kết quả'], ['kh', '◎', 'Kế hoạch']];
   h += '<div class="tiles" style="margin-top:12px">' + o5.map(function(x, i){
@@ -546,9 +550,15 @@ function renderHome(){
   var ky = DS.filter(function(o){ return o.kichIso && trongKy(o.kichIso, k); });
   var muc = [['nong', 'Nóng', ky.filter(function(o){ return o.mucDo === 'Nóng'; }).length, 'mucDo', 'Nóng'],
     ['am', 'Ấm', ky.filter(function(o){ return o.mucDo === 'Ấm'; }).length, 'mucDo', 'Ấm'],
-    ['moi', 'Mới', ky.filter(function(o){ return o.mucDo === 'Mới'; }).length, 'mucDo', 'Mới']];
+    ['lanh', 'Lạnh', ky.filter(function(o){ return o.mucDo === 'Lạnh'; }).length, 'mucDo', 'Lạnh']];
   h += '<div class="tde"><h3>Phân loại khách</h3><span>' + esc(k.ten) + '</span></div><div class="muc4">' + muc.map(function(x){
     return '<div class="muc ' + x[0] + '" data-loc="' + x[3] + '|' + esc(x[4]) + '"><div class="lb">' + x[1] + '</div><div class="so">' + x[2].toLocaleString('vi-VN') + '</div></div>';
+  }).join('') + '</div>';
+  // Giai đoạn của khách (chỉ khách đang chăm, theo thời gian lọc) – bấm để xem danh sách
+  var GD8 = ['Mới', 'Đang tư vấn', 'Hẹn gặp', 'Đã gặp', 'Đang cân nhắc'];
+  h += '<div class="gd8">' + GD8.map(function(g, i){
+    var n = ky.filter(function(o){ return o.giaiDoan === g; }).length;
+    return '<div class="gdc c' + i + '" data-loc="giaiDoan|' + esc(g) + '"><div class="lb">' + esc(g === 'Mới' ? 'Khách mới' : g) + '</div><div class="so">' + n.toLocaleString('vi-VN') + '</div></div>';
   }).join('') + '</div>';
   // Danh sách cần chăm hôm nay
   h += '<div class="ds" style="margin-top:14px"><div class="tde"><h3>Gọi / chăm hôm nay</h3>' + (ds.length > 8 ? '<a data-mo="today">Xem cả ' + ds.length + ' →</a>' : '') + '</div>' +
@@ -650,7 +660,7 @@ if (window.IntersectionObserver) new IntersectionObserver(function(es){
 
 /* ---------- Thêm / sửa khách ---------- */
 function renderForm(o){
-  var e = o || { mucDo: 'Mới' }, edit = !!o;
+  var e = o || {}, edit = !!o;
   var sel = function(lab, name, list, req){ return '<label>' + lab + '</label><select name="' + name + '">' + opts(list, e[name], !req) + '</select>'; };
   var h = (edit ? '<h3>Sửa thông tin – ' + esc(e.id) + '</h3>' : '<h3>Khách hàng mới</h3>') + '<form class="card">' +
     '<label>Họ tên *</label><input name="ten" required value="' + esc(e.ten) + '">' +
@@ -726,7 +736,7 @@ function renderDetail(r, im){
     '<div class="btns"><button class="btn sm" data-act="cls">Lưu link</button><button class="btn ghost sm" data-act="clh">Huỷ</button></div></div>' +
     '<div class="btns" style="margin-top:8px"><button class="btn ghost" data-act="gyl">Gợi ý lại</button><button class="btn ghost" data-act="pts">Gemini phân tích nhanh</button></div>' +
     '<div id="ptsCT" hidden></div></div>';
-  var im = (k.mucDo === 'Mới' || k.giaiDoan === 'Mới inbox') ? soLanIm(r.lichSu || []) : 0;
+  var im = (k.mucDo === 'Mới' || k.giaiDoan === 'Mới') ? soLanIm(r.lichSu || []) : 0;
   if (im >= 3) h += '<div class="gy" style="border-left-color:var(--cold);background:#EEF3FA">💤 Khách đã <b>' + im + ' lần liên tiếp</b> chưa phản hồi / không chia sẻ. Nên chuyển sang <b>Lạnh</b>, giãn lịch 30 ngày.' +
     '<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="lanh">Chuyển sang Lạnh</button></div></div>';
   h += '<h3>Ghi nhận chăm sóc</h3><form class="card" id="fLog">' +
