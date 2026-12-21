@@ -906,18 +906,18 @@ function soVoiKH(d){
   }), d.tgNam);
   return h;
 }
-// 3 ô kết quả: Khách mới / Khách đi xem / Khách chốt, dòng dưới là nguồn (khách cũ được cập nhật → nguồn "Khách cũ")
+// 3 ô kết quả theo NHÓM khách phát sinh trong kỳ: khách mới trong kỳ, trong đó bao nhiêu đã đi xem / đã chốt; dòng dưới là nguồn
 function veKetQua(tu, den){
   var k = { tu: tu, den: den, ten: nd(tu) + ' – ' + nd(den) };
   KQ_KY = k;
   return KPI_TEN.map(function(ten, i){
     var m = {}, n = 0, f = KPI_TRUONG[i];
-    DS.forEach(function(o){ if (!o.kichIso || !o[f] || !trongKy(o[f], k)) return; var x = laDataCu(o) ? 'Khách cũ' : (o.nguon || 'Chưa rõ nguồn'); m[x] = (m[x] || 0) + 1; n++; });
+    DS.forEach(function(o){ if (!o.kichIso || !trongKy(o.kichIso, k) || !o[f]) return; var x = laDataCu(o) ? 'Khách cũ' : (o.nguon || 'Chưa rõ nguồn'); m[x] = (m[x] || 0) + 1; n++; });
     var a = Object.keys(m).sort(function(x, y){ return m[y] - m[x]; });
     return '<div class="kq c' + i + '" data-kq="' + i + '"><div class="top"><b>' + ten + '</b><span class="so">' + n + ' <small>khách</small></span></div>' +
       '<div class="ngl">' + (a.length ? 'Trong đó: ' + a.map(function(x){ return '<b>' + m[x] + '</b> ' + esc(x) + ' (' + Math.round(m[x] / n * 100) + '%)'; }).join(' · ') : 'Chưa có khách trong kỳ.') + '</div>' +
       (n ? '<div class="xem">Xem danh sách →</div>' : '') + '</div>';
-  }).join('') + '<div class="meta" style="margin:-2px 2px 0">"Khách cũ" = data Zalo / Sheet cũ được bạn cập nhật lại trong kỳ.</div>';
+  }).join('') + '<div class="meta" style="margin:-2px 2px 0">Chỉ tính khách phát sinh trong kỳ: "Khách đi xem" / "Khách chốt" là số người trong nhóm khách mới đó đã đi xem / đã chốt. "Khách cũ" = data Zalo / Sheet cũ được bạn cập nhật lại trong kỳ.</div>';
 }
 var KQ_KY = null;
 function loadTD(tu, den){
@@ -939,7 +939,7 @@ function renderTD(d){
   h += soVoiKH(d);
   $('#tab-td').innerHTML = h;
   [].forEach.call(document.querySelectorAll('#tab-td [data-kq]'), function(e){
-    e.onclick = function(){ locKPI(Number(e.dataset.kq), KQ_KY); };
+    e.onclick = function(){ locKPI(Number(e.dataset.kq), KQ_KY, true); };
   });
   $('#tdXem').onclick = function(){ loadTD($('#tdTu').value, $('#tdDen').value); };
   $('#td30').onclick = function(){ loadTD('', ''); };
