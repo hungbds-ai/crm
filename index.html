@@ -529,8 +529,9 @@ function renderHome(){
   // Hàng 1: kết quả so với kế hoạch
   var so = [
     DS.filter(function(o){ return o.kichIso && trongKy(o.kichIso, k); }).length,
-    DS.filter(function(o){ return o.kichIso && o.gapIso && trongKy(o.gapIso, k); }).length,
-    DS.filter(function(o){ return o.kichIso && o.chotIso && trongKy(o.chotIso, k); }).length ];
+    // Đi xem / chốt: chỉ tính trong số khách mới phát sinh trong kỳ (theo tình trạng hiện tại)
+    DS.filter(function(o){ return o.kichIso && trongKy(o.kichIso, k) && o.gapIso; }).length,
+    DS.filter(function(o){ return o.kichIso && trongKy(o.kichIso, k) && o.chotIso; }).length ];
   var soCu = DS.filter(laCu).length;
   var ten = ['Khách mới', 'Khách đi xem', 'Khách chốt'];
   h += '<div class="tde"><h3>Kết quả so với kế hoạch</h3><span>' + esc(k.ten) + '</span></div><div class="kpi3">' + so.map(function(n, i){
@@ -565,7 +566,7 @@ function renderHome(){
     (ds.length ? ds.slice(0, 8).map(function(o){ return dongKC(o, 1); }).join('') : '<div class="empty">Hôm nay chưa có khách cần liên hệ. 🎉</div>') + '</div>';
   $('#tab-home').innerHTML = h;
   [].forEach.call(document.querySelectorAll('#tab-home [data-kpi]'), function(e){
-    e.onclick = function(){ locKPI(Number(e.dataset.kpi), k); };
+    e.onclick = function(){ locKPI(Number(e.dataset.kpi), k, true); };
   });
   [].forEach.call(document.querySelectorAll('#tab-home [data-loc]'), function(e){
     e.onclick = function(){ var a = e.dataset.loc.split('|'); locNhanh(a[0], a[1], k); };
@@ -622,9 +623,10 @@ function locNhanh(g, v, k){
 }
 // Bấm ô Khách mới / Khách đi xem / Khách chốt → danh sách khách tương ứng trong khoảng thời gian
 var KPI_TEN = ['Khách mới', 'Khách đi xem', 'Khách chốt'], KPI_TRUONG = ['kichIso', 'gapIso', 'chotIso'];
-function locKPI(i, k){
+function locKPI(i, k, nhom){
   NHOM_LOC.forEach(function(x){ SEL[x[0]] = []; });
-  FIND_KY = { tu: k.tu || '', den: k.den || '', ten: k.ten || 'Tất cả', truong: KPI_TRUONG[i], nhan: KPI_TEN[i] };
+  FIND_KY = nhom ? { tu: k.tu || '', den: k.den || '', ten: k.ten || 'Tất cả', truong: 'kichIso', can: i ? KPI_TRUONG[i] : '', nhan: KPI_TEN[i] }
+    : { tu: k.tu || '', den: k.den || '', ten: k.ten || 'Tất cả', truong: KPI_TRUONG[i], nhan: KPI_TEN[i] };
   $('#q').value = ''; show('find'); $('#panelLoc').hidden = true; search(0);
 }
 function khopNhom(o, g){
@@ -639,6 +641,7 @@ function search(tu, giuViTri){
     KQ = DS.filter(function(o){
       for (var i = 0; i < NHOM_LOC.length; i++) if (!khopNhom(o, NHOM_LOC[i][0])) return false;
       if (FIND_KY && !(o.kichIso && o[FIND_KY.truong || 'kichIso'] && trongKy(o[FIND_KY.truong || 'kichIso'], FIND_KY))) return false;
+      if (FIND_KY && FIND_KY.can && !o[FIND_KY.can]) return false;
       if (!q) return true;
       return o._s.indexOf(q) > -1 || (qs.length >= 3 && o._so.indexOf(qs) > -1) || (q.length >= 3 && o._g.indexOf(q) > -1);
     });
