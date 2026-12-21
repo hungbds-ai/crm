@@ -555,11 +555,11 @@ function renderHome(){
   h += '<div class="tde"><h3>Phân loại khách</h3><span>' + esc(k.ten) + '</span></div><div class="muc4">' + muc.map(function(x){
     return '<div class="muc ' + x[0] + '" data-loc="' + x[3] + '|' + esc(x[4]) + '"><div class="lb">' + x[1] + '</div><div class="so">' + x[2].toLocaleString('vi-VN') + '</div></div>';
   }).join('') + '</div>';
-  // Giai đoạn của khách (chỉ khách đang chăm, theo thời gian lọc) – bấm để xem danh sách
+  // Giai đoạn của khách: tất cả khách đã phát sinh (không theo bộ lọc thời gian) – bấm để xem danh sách
   var GD8 = ['Mới', 'Đang tư vấn', 'Hẹn gặp', 'Đã gặp', 'Đang cân nhắc'];
   h += '<div class="gd8">' + GD8.map(function(g, i){
-    var n = ky.filter(function(o){ return o.giaiDoan === g; }).length;
-    return '<div class="gdc c' + i + '" data-loc="giaiDoan|' + esc(g) + '"><div class="lb">' + esc(g === 'Mới' ? 'Khách mới' : g) + '</div><div class="so">' + n.toLocaleString('vi-VN') + '</div></div>';
+    var n = DS.filter(function(o){ return o.kichIso && o.giaiDoan === g; }).length; // giai đoạn: luôn tính tất cả khách đã phát sinh
+    return '<div class="gdc c' + i + '" data-all="1" data-loc="giaiDoan|' + esc(g) + '"><div class="lb">' + esc(g === 'Mới' ? 'Khách mới' : g) + '</div><div class="so">' + n.toLocaleString('vi-VN') + '</div></div>';
   }).join('') + '</div>';
   // Danh sách cần chăm hôm nay
   h += '<div class="ds" style="margin-top:14px"><div class="tde"><h3>Gọi / chăm hôm nay</h3>' + (ds.length > 8 ? '<a data-mo="today">Xem cả ' + ds.length + ' →</a>' : '') + '</div>' +
@@ -569,7 +569,7 @@ function renderHome(){
     e.onclick = function(){ locKPI(Number(e.dataset.kpi), k, true); };
   });
   [].forEach.call(document.querySelectorAll('#tab-home [data-loc]'), function(e){
-    e.onclick = function(){ var a = e.dataset.loc.split('|'); locNhanh(a[0], a[1], k); };
+    e.onclick = function(){ var a = e.dataset.loc.split('|'); locNhanh(a[0], a[1], e.dataset.all ? null : k); };
   });
   if (TAB === 'home') napGoiY();
 }
